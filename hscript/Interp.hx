@@ -1601,7 +1601,7 @@ class Interp {
 													case EIdent(n):
 														declared.push({
 															n: n,
-															old: {r: locals.get(n), depth: depth},
+															old: locals.get(n),
 															depth: depth
 														});
 														locals.set(n, {r: valParams[i], depth: depth});

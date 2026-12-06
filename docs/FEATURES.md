@@ -39,6 +39,18 @@
   ```
 
   - Enum matching with arguments for switch statements (for real and scripted enums)
+
+- Enum abstracts
+
+  ```haxe
+  enum abstract Status(Int) {
+    var OK = 200;
+    var Forbidden = 403;
+    var NotFound = 404;
+    var InternalError = 500;
+  }
+  ```
+  
 - Property Fields (`(get, set)` variables)
 
   ```haxe
@@ -79,5 +91,8 @@
 
   - Support for real and custom classes
 - Misc.
-  - Allow using type parameters for creating objects (i.e. `var a = new TypedObject<Int>();`)
+  - Allow using type parameters for creating objects (`var a = new TypedObject<Int>();`)
   - Allow `package` declaration. Ignored by the interpreter.
+  - Wildcard imports (`import haxe.ds.*;`)
+  - Static imports (`import some.Class.something as somethingFunc; somethingFunc();`)
+  - Switch guards support (`switch(a){ case 1 if (b > 10): trace("1"); }`)

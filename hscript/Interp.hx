@@ -1617,7 +1617,9 @@ class Interp {
 						}
 					}
 
-					if(c.hasGuard && expr(c.guard) == false) continue;
+					if(match && c.hasGuard && expr(c.guard) == false){
+						match = false;
+					}
 
 					if (match) {
 						val = expr(c.expr);

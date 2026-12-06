@@ -845,7 +845,6 @@ class Interp {
 	}
 
 	/** Handles `class Foo { ... }` declarations (extracted from the expr() switch). **/
-	@:noInline
 	function exprClass(name:String, fields:Array<Expr>, extend:String, interfaces:Array<String>, isFinal:Bool):Void {
 		// TODO: module isolation
 		var oldName:String = name;
@@ -877,7 +876,6 @@ class Interp {
 	}
 
 	/** Handles `import` / `using` statements (extracted from the expr() switch). **/
-	@:noInline
 	@:access(hscript.CustomClassHandler)
 	function exprImport(clsName:String, aliasAs:Null<String>, isUsing:Bool, isWildCard:Bool):Void {
 		if(!importEnabled) return;
@@ -1021,7 +1019,6 @@ class Interp {
 
 	#if !hscriptNoWildcardImports
 	/** Handles `*`(wildcard) imports **/
-	@:noInline // whatever this does
 	function exprImportWildcard(pkg):Void {
 		final types  = TypeListRegistry.get(pkg);
 		
@@ -1044,7 +1041,6 @@ class Interp {
 	#end
 
 	/** Handles `enum` declarations (extracted from the expr() switch). **/
-	@:noInline
 	function exprEnum(en:EnumDecl, isAbstract:Bool):Void {
 		if(isAbstract) {
 			var enumObj:Dynamic = {};

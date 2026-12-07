@@ -1,20 +1,23 @@
-name: CI
+name: CI Testing
 
 on:
   push:
     branches:
-      - 'codename-dev' # this is our working branch
-      - 'feature/**'
-      - 'overhaul/**'
-      - 'update/**'
-      # exclude
+      # Current working branches
+      - 'codename-dev'    # this is our working branch
+      - 'feature/**'      # Additions
+      - 'refactor/**'     # General Code Restructure 
+      - 'overhaul/**'     # Heavy Code Restructure
+      - 'update/**'       # Additions from official HScript
+      # Excluded branches
       - '!master'
-      - '!custom-classes'
+      - '!custom-classes' # v0.1.0-legacy working branch
       - '!testing'
       - '!overflow'
-      - 'temp-fix'
-      - '!archive/**'
-  pull_request:
+      - '!temp-fix'
+      - '!archive/**'     # Archiving Purposes
+      - '!docs/**'        # Documentation related work
+  pull_request: # Any PR must be verified before merge
 
 env:
   HAXE_VERSION: 4.3.7

@@ -508,13 +508,18 @@ class Interp {
 						v += delta;
 						if (prop != null)
 							prop.set(v, isBypassAccessor);
-						else
+						else{
 							l.r = v;
+							if(l.depth==0) setVar(id, v);
+						}
 					} else {
 						if (prop != null)
 							prop.set(v + delta, isBypassAccessor);
-						else
-							l.r = v + delta;
+						else {
+							final val = v + delta;
+							l.r = val;
+							if (l.depth==0)setVar(id, val);
+						}
 					}
 					return v;
 				} else {

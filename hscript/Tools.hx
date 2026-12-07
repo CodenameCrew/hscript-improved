@@ -164,4 +164,49 @@ class Tools {
 		return Type.resolveEnum(name);
 		#end
 	}
+
+	public static function walkHasFunctionLiteral(e:Expr):Bool {
+		return switch (Tools.expr(e)) {
+			case EFunction(_, _, _, _, _, _, _, _, _, _): true;
+			case EConst(_) | EIdent(_) | EBreak | EContinue | EPackage(_) | ERegex(_, _) | EImport(_, _, _, _): false;
+			case EVar(_, _, ev, _, _, _, _, _, _, _): ev != null && walkHasFunctionLiteral(ev);
+			case EParent(x) | EUnop(_, _, x) | EThrow(x) | EMeta(_, _, x) | ECast(x, _):
+				walkHasFunctionLiteral(x);
+			case EReturn(x) | ECheckType(x, _): x != null && walkHasFunctionLiteral(x);
+			case EBlock(exprs) | EArrayDecl(exprs, _):
+				for (x in exprs) if (walkHasFunctionLiteral(x)) return true;
+				false;
+			case EField(x, _, _) | EArray(x, _): walkHasFunctionLiteral(x);
+			case EBinop(_, e1, e2): walkHasFunctionLiteral(e1) || walkHasFunctionLiteral(e2);
+			case ECall(x, params):
+				if (walkHasFunctionLiteral(x)) return true;
+				for (p in params) if (walkHasFunctionLiteral(p)) return true;
+				false;
+			case EIf(cond, e1, e2):
+				walkHasFunctionLiteral(cond) || walkHasFunctionLiteral(e1) || (e2 != null && walkHasFunctionLiteral(e2));
+			case EWhile(cond, x) | EDoWhile(cond, x): walkHasFunctionLiteral(cond) || walkHasFunctionLiteral(x);
+			case EFor(_, it, x, _): walkHasFunctionLiteral(it) || walkHasFunctionLiteral(x);
+			case ENew(_, params, _):
+				for (p in params) if (walkHasFunctionLiteral(p)) return true;
+				false;
+			case ETry(x, _, _, ecatch): walkHasFunctionLiteral(x) || walkHasFunctionLiteral(ecatch);
+			case EObject(fl):
+				for (fi in fl) if (walkHasFunctionLiteral(fi.e)) return true;
+				false;
+			case ETernary(cond, e1, e2):
+				walkHasFunctionLiteral(cond) || walkHasFunctionLiteral(e1) || walkHasFunctionLiteral(e2);
+			case ESwitch(x, cases, def):
+				if (walkHasFunctionLiteral(x)) return true;
+				for (c in cases) {
+					for (v in c.values) if (walkHasFunctionLiteral(v)) return true;
+					if (walkHasFunctionLiteral(c.expr)) return true;
+				}
+				def != null && walkHasFunctionLiteral(def);
+			case EEnum(en, _):
+				for (f in en.fields)
+					if (f.value != null && walkHasFunctionLiteral(f.value)) return true;
+				false;
+			case EClass(_, _, _, _, _, _): false; // class fields execute in a separate CustomClass interp
+		}
+	}
 }

@@ -28,6 +28,10 @@
  */
 package hscript;
 
+import hscript.cache.AccessBehaviourCache;
+import hscript.cache.AccessBehaviourCache.BehaviourKind;
+import hscript.cache.VariableCache;
+import hscript.cache.VariableLocation;
 import hscript.utils.TypeListRegistry;
 import haxe.Exception;
 import haxe.ds.StringMap;
@@ -57,20 +61,6 @@ enum abstract ScriptObjectType(UInt8) {
 	var SBehaviourClass; // hget and hset
 	var SAccessBehaviourObject; // hget and hset with __allowSetGet
 	var SNull;
-}
-
-enum abstract VarLocation(UInt8) {
-	var VGlobal;
-	var VPublic;
-	var VStatic;
-	var VScriptObject;
-	var VScriptObjectGetter;
-	var VCustomClass;
-	var VCustomClassBypass;
-	var VBehaviourClass;
-	var VAccessBehaviour;
-	var VAccessBehaviourBypass;
-	var VNotFound;
 }
 
 @:structInit
@@ -183,22 +173,14 @@ class Interp {
 		return Config.IMPORT_BLACKLIST;
 	}
 
-	private static function isBlocked(className:String):Bool {
-		for (blocked in Config.IMPORT_BLACKLIST)
-			if (className == blocked || className.startsWith(blocked + "."))
-				return true;
-		
-		return false;
+	private static inline function isBlocked(className:String):Bool {
+		return Config.isBlocked(className);
 	}
 
 	var usingHandler:UsingHandler;
 
-	// TODO: separate cache into a class
-	var varLocationCache:Map<String, VarLocation> = [];
-	/** Caches Type.resolveClass/resolveEnum results for VNotFound identifiers. Classes don't change at runtime, so this is safe to keep. **/
-	var __typeResolveCache:Map<String, Dynamic> = [];
-	var __fieldPathCache:Map<Expr, {path:String, fullPath:String}> = [];
-	var __fieldTypeCache:Map<String, Dynamic> = [];
+	private final variableCache:VariableCache;
+
 	public var cacheValid(default, set):Bool = true;
 	function set_cacheValid(valid:Bool):Bool {
 		return cacheValid = valid;
@@ -211,6 +193,7 @@ class Interp {
 	public function new() {
 		locals = new Map();
 		declared = [];
+		variableCache = new VariableCache();
 		resetVariables();
 	}
 
@@ -391,10 +374,10 @@ class Interp {
 
 	function cachedAssignValue(id:String, v:Dynamic):Dynamic {
 		if (!cacheValid) return _ASSIGN_FALLBACK;
-		var loc = varLocationCache.get(id);
+		var loc:Null<VariableLocation> = variableCache.getCache(id);
 		if (loc == null) return _ASSIGN_FALLBACK;
 		switch (loc) {
-			case VGlobal:
+			case VLocal:
 				var cur = variables.get(id);
 				if (cur is Property) return (cast cur:Property).set(v, isBypassAccessor);
 				variables.set(id, v);
@@ -473,7 +456,7 @@ class Interp {
 			} else if (__instanceFields.exists('set_$id')) { // setter
 				return UnsafeReflect.getProperty(scriptObject, 'set_$id')(v);
 			} else {
-				varLocationCache.remove(id);
+				variableCache.removeCache(id);
 				setVar(id, v);
 			}
 		} else {
@@ -482,7 +465,7 @@ class Interp {
 				var prop:Property = cast obj;
 				return prop.set(v, isBypassAccessor);
 			}
-			varLocationCache.remove(id);
+			variableCache.removeCache(id);
 			setVar(id, v);
 		}
 		return v;
@@ -535,14 +518,14 @@ class Interp {
 						if (prop != null)
 							prop.set(v, isBypassAccessor);
 						else if (!cachedSet(id, v)) {
-							varLocationCache.remove(id);
+							variableCache.removeCache(id);
 							setVar(id, v);
 						}
 					} else {
 						if (prop != null)
 							prop.set(v + delta, isBypassAccessor);
 						else if (!cachedSet(id, v + delta)) {
-							varLocationCache.remove(id);
+							variableCache.removeCache(id);
 							setVar(id, v + delta);
 						}
 					}
@@ -705,10 +688,10 @@ class Interp {
 		}
 
 		if(cacheValid) {
-			var loc = varLocationCache.get(id);
+			var loc = variableCache.getCache(id);
 			if(loc != null) {
 				return switch(loc) {
-					case VGlobal: getProperty(variables.get(id), id, allowProperty);
+					case VLocal: getProperty(variables.get(id), id, allowProperty);
 					case VPublic: getProperty(publicVariables.get(id), id, allowProperty);
 					case VStatic: getProperty(staticVariables.get(id), id, allowProperty);
 					case VScriptObject: isBypassAccessor ? UnsafeReflect.field(scriptObject, id) : UnsafeReflect.getProperty(scriptObject, id);
@@ -729,6 +712,11 @@ class Interp {
 						obj.__allowSetGet = true;
 						res;
 					case VNotFound:
+						final cached = variableCache.cacheType(id);
+						if(cached != null) return cached;
+						if (doException) error(EUnknownVariable(id));
+						null;
+						/*
 						var cached = __typeResolveCache.get(id);
 						if (cached != null) return cached;
 						var cl = isBlocked(id) ? null : Tools.safeResolveClass(id);
@@ -736,36 +724,36 @@ class Interp {
 						var en = isBlocked(id) ? null : Tools.safeResolveEnum(id);
 						if(en != null) { __typeResolveCache.set(id, en); return en; }
 						if (doException) error(EUnknownVariable(id));
-						null;
+						*/
 				}
 			}
 		}
 
 		var v = variables.get(id);
 		if (v != null) {
-			varLocationCache.set(id, VGlobal);
+			variableCache.cache(id, VLocal);
 			return getProperty(v, id, allowProperty);
 		}
 		if (variables.exists(id)) { // exists, but holds a null value
-			varLocationCache.set(id, VGlobal);
+			variableCache.cache(id, VLocal);
 			return null;
 		}
 		v = publicVariables.get(id);
 		if (v != null) {
-			varLocationCache.set(id, VPublic);
+			variableCache.cache(id, VPublic);
 			return getProperty(v, id, allowProperty);
 		}
 		if (publicVariables.exists(id)) {
-			varLocationCache.set(id, VPublic);
+			variableCache.cache(id, VPublic);
 			return null;
 		}
 		v = staticVariables.get(id);
 		if (v != null) {
-			varLocationCache.set(id, VStatic);
+			variableCache.cache(id, VStatic);
 			return getProperty(v, id, allowProperty);
 		}
 		if (staticVariables.exists(id)) {
-			varLocationCache.set(id, VStatic);
+			variableCache.cache(id, VStatic);
 			return null;
 		}
 
@@ -781,31 +769,31 @@ class Interp {
 			var instanceHasField = __instanceFields.exists(id);
 
 			if (_scriptObjectType == SObject && instanceHasField) {
-				varLocationCache.set(id, VScriptObject);
+				variableCache.cache(id, VScriptObject);
 				return UnsafeReflect.field(scriptObject, id);
 			} else if((_scriptObjectType == SCustomClass && instanceHasField) || _scriptObjectType == SAccessBehaviourObject) {
 				var obj:IHScriptCustomAccessBehaviour = cast scriptObject;
 				if(isBypassAccessor) {
-					varLocationCache.set(id, VCustomClassBypass);
+					variableCache.cache(id, VCustomClassBypass);
 					obj.__allowSetGet = false;
 					var res = obj.hget(id);
 					obj.__allowSetGet = true;
 					return res;
 				}
-				varLocationCache.set(id, VCustomClass);
+				variableCache.cache(id, VCustomClass);
 				return obj.hget(id);
 			} else if(_scriptObjectType == SBehaviourClass) {
-				varLocationCache.set(id, VBehaviourClass);
+				variableCache.cache(id, VBehaviourClass);
 				var obj:IHScriptCustomBehaviour = cast scriptObject;
 				return obj.hget(id);
 			}
 
 			if (instanceHasField) {
 				if(isBypassAccessor) {
-					varLocationCache.set(id, VScriptObject);
+					variableCache.cache(id, VScriptObject);
 					return UnsafeReflect.field(scriptObject, id);
 				} else {
-					varLocationCache.set(id, VScriptObject);
+					variableCache.cache(id, VScriptObject);
 					return UnsafeReflect.getProperty(scriptObject, id);
 				}
 			} else if (__instanceFields.exists('get_$id')) { // getter
@@ -813,21 +801,27 @@ class Interp {
 			}
 		}
 		
-		varLocationCache.set(id, VNotFound);
+		//varLocationCache.set(id, VNotFound);
+		variableCache.setNotFound(id);
+		var cached:Any = variableCache.cacheType(id);
+		if(cached != null) return cached;
+		/*
 		var cached = __typeResolveCache.get(id);
 		if (cached != null) return cached;
 		var cl = isBlocked(id) ? null : Tools.safeResolveClass(id);
 		if(cl != null) { __typeResolveCache.set(id, cl); return cl; }
 		var en = isBlocked(id) ? null : Tools.safeResolveEnum(id);
 		if(en != null) { __typeResolveCache.set(id, en); return en; }
+		*/
 		if (doException)
 			error(EUnknownVariable(id));
 		return null;
 	}
 
 	public function invalidateCache():Void {
-		varLocationCache.clear();
-		__typeResolveCache.clear();
+		//varLocationCache.clear();
+		//__typeResolveCache.clear();
+		variableCache.invalidate();
 		cacheValid = true;
 	}
 
@@ -869,12 +863,12 @@ class Interp {
 		}
 		var cls:CustomClassHandler = new CustomClassHandler(this, oldName, fields, importVar(extend), [for (i in interfaces) importVar(i)], isFinal);
 		customClasses.set(toSetName, cls);
-		varLocationCache.remove(toSetName); // a previously-cached VNotFound must not shadow the newly registered class
-		__typeResolveCache.remove(toSetName);
+		variableCache.removeCache(toSetName); // a previously-cached VNotFound must not shadow the newly registered class
+		variableCache.removeType(toSetName);
 		if(hasAlias) {
 			customClasses.set(oldName, cls); // Allow usage in the same module
-			varLocationCache.remove(oldName);
-			__typeResolveCache.remove(oldName);
+			variableCache.removeCache(oldName);
+			variableCache.removeType(oldName);
 			beforeAlias = null;
 			setAlias = null;
 		}
@@ -972,8 +966,8 @@ class Interp {
 					variables.set(varName, statField);
 
 					// clear cache
-					varLocationCache.remove(varName);
-					__typeResolveCache.remove(varName);
+					variableCache.removeCache(varName);
+					variableCache.removeType(varName);
 					
 					return;
 				}
@@ -1196,7 +1190,7 @@ class Interp {
 				};
 				locals.set(n, declVar);
 				if (depth == 0) {
-					varLocationCache.remove(n);
+					variableCache.removeCache(n);
 					if(allowStaticVariables && isStatic == true) {
 						if(!staticVariables.exists(n)) // make it so it only sets it once
 							staticVariables.set(n, locals[n].r);
@@ -1226,9 +1220,9 @@ class Interp {
 				try {
 					field = expr(e);
 				} catch(exc:Dynamic) {
-					var info = getFieldPathInfo(e, f, fieldNode);
+					var info = variableCache.getFieldPathInfo(e, f, fieldNode);//getFieldPathInfo(e, f, fieldNode);
 					if(info != null) {
-						var cl = resolveFieldTypeCached(info.fullPath);
+						var cl = variableCache.resolveFieldPathCache(info.fullPath);//resolveFieldTypeCached(info.fullPath);
 						if(cl != null) return cl;
 						if(s) return null;
 						error(EUnknownVariable(info.path));
@@ -1236,9 +1230,9 @@ class Interp {
 					throw exc;
 				}
 				if(field == null) {
-					var info = getFieldPathInfo(e, f, fieldNode);
+					var info = variableCache.getFieldPathInfo(e, f, fieldNode);
 					if(info != null) {
-						var cl = resolveFieldTypeCached(info.fullPath);
+						var cl = variableCache.resolveFieldPathCache(info.fullPath);
 						if(cl != null) return cl;
 					}
 					if(s) return null;
@@ -1684,10 +1678,10 @@ class Interp {
 	/** Attempts to write `value` to the cached location of `id`. Returns false if there is no usable cached location (caller falls back to the slow path). **/
 	function cachedSet(id:String, value:Dynamic):Bool {
 		if (!cacheValid) return false;
-		var loc = varLocationCache.get(id);
+		var loc = variableCache.getCache(id);
 		if (loc == null) return false;
 		switch (loc) {
-			case VGlobal:
+			case VLocal:
 				var cur = variables.get(id);
 				if (cur is Property) (cast cur:Property).set(value, isBypassAccessor);
 				else variables.set(id, value);
@@ -1933,7 +1927,7 @@ class Interp {
 				return null;
 		}
 	}
-
+	/*
 	static final _TYPE_PATH_NEG:{} = {};
 
 	#if hscriptPos
@@ -1966,7 +1960,7 @@ class Interp {
 		__fieldTypeCache.set(fullPath, cl != null ? cl : _TYPE_PATH_NEG);
 		return cl;
 	}
-
+	
 	static var __behaviourKindCache:ObjectMap<Dynamic, Int> = new ObjectMap<Dynamic, Int>();
 
 	static function behaviourKindOf(o:Dynamic):Int {
@@ -1982,6 +1976,7 @@ class Interp {
 		__behaviourKindCache.set(cls, kind);
 		return kind;
 	}
+	*/
 
 	function get(o:Dynamic, f:String):Dynamic {
 		if (o == null)
@@ -1995,8 +1990,8 @@ class Interp {
 			return _getRedirect(o, f);
 		}
 
-		switch (behaviourKindOf(o)) {
-			case 1:
+		switch (AccessBehaviourCache.behaviourKindOf(o)) {
+			case CUSTOM_ACCESS:
 				var obj:IHScriptCustomAccessBehaviour = cast o;
 				if(isBypassAccessor) {
 					obj.__allowSetGet = false;
@@ -2005,9 +2000,10 @@ class Interp {
 					return res;
 				}
 				return obj.hget(f);
-			case 2:
+			case CUSTOM:
 				var obj:IHScriptCustomBehaviour = cast o;
 				return obj.hget(f);
+			default:
 		}
 		var v:Null<Dynamic> = null;
 		if(isBypassAccessor) {
@@ -2050,8 +2046,8 @@ class Interp {
 		})
 			return _setRedirect(o, f, v);
 
-		switch (behaviourKindOf(o)) {
-			case 1:
+		switch (AccessBehaviourCache.behaviourKindOf(o)) {
+			case CUSTOM_ACCESS:
 				var obj:IHScriptCustomAccessBehaviour = cast o;
 				if(isBypassAccessor) {
 					obj.__allowSetGet = false;
@@ -2060,9 +2056,10 @@ class Interp {
 					return res;
 				}
 				return obj.hset(f, v);
-			case 2:
+			case CUSTOM:
 				var obj:IHScriptCustomBehaviour = cast o;
 				return obj.hset(f, v);
+			default:
 		}
 		// Can use unsafe reflect here, since we checked for null above
 		#if cpp

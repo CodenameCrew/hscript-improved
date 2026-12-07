@@ -69,7 +69,7 @@ class CustomClass implements IHScriptCustomClassBehaviour {
 			}
 			@:privateAccess __interp.exprReturn(f);
 			if (nf != null)
-				@:privateAccess __interp.varLocationCache.set(nf, VCustomClass);
+				@:privateAccess __interp.variableCache.cache(nf, VCustomClass);
 		}
 
 		__interp.scriptObject = this;

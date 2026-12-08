@@ -333,7 +333,6 @@ class TestHScript extends TestCase {
 		assertScript('import Math as HaxeMath; HaxeMath', Math);
 		assertScript('using StringTools; "  hscript  ".trim()', "hscript");
 		assertScript('using Lambda; [1, 2, 3, 4].find((i) -> return i == 2)', 2);
-		
 		// compiled class field imports
 		assertScript('import StringTools.contains; contains("hscript", "hscript")', true);
 		// scripted class field import

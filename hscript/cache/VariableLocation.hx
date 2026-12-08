@@ -10,6 +10,7 @@ enum abstract VariableLocation(UInt8) {
 	var VScriptObjectGetter;
 	var VCustomClass;
 	var VCustomClassBypass;
+	var VClassStatic;
 	var VBehaviourClass;
 	var VAccessBehaviour;
 	var VAccessBehaviourBypass;

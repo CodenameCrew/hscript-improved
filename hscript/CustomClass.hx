@@ -43,6 +43,7 @@ class CustomClass implements IHScriptCustomClassBehaviour {
 		__interp = new Interp();
 		__interp.errorHandler = __class.__interp.errorHandler;
 		__interp.importFailedCallback = __class.__interp.importFailedCallback;
+		@:privateAccess __interp.__staticOwner = __class;
 
 		// __interp.variables = __class.staticInterp.variables;
 		@:privateAccess __interp.usingHandler.usingEntries = __class.ogInterp.usingHandler.usingEntries;
@@ -52,7 +53,7 @@ class CustomClass implements IHScriptCustomClassBehaviour {
 		__interp.customClasses = __class.ogInterp.customClasses;
 
 		for(f => v in __class.__interp.variables) {
-			if(f == 'new') continue;
+			if(f == 'new' || __class.hasField(f)) continue;
 			if (!__interp.variables.exists(f))
 				__interp.variables.set(f, v);
 		}

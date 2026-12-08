@@ -1332,6 +1332,8 @@ class Interp {
 				stopFlag = S_CONTINUE;
 				return null;
 			case EReturn(e):
+				if (e != null && Tools.expr(e).match(EReturn(_)))
+					return expr(e);
 				returnValue = e == null ? null : expr(e);
 				stopFlag = S_RETURN;
 				return null;

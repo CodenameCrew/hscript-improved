@@ -235,16 +235,27 @@ class Interp {
 	function checkIsType(e1:Expr,e2:Expr): Bool {
 		var expr1:Dynamic = expr(e1);
 
-		return switch(Tools.expr(e2))
-		{
+		return switch(Tools.expr(e2)) {
 			case EIdent("Class"):
 				Std.isOfType(expr1, Class);
 			case EIdent("Map") | EIdent("IMap"):
 				Std.isOfType(expr1, IMap);
+			// "Primitive" types
+			case EIdent("Int"):
+				Std.isOfType(expr1, Int);
+			case EIdent("Float"):
+				Std.isOfType(expr1, Float);
+			case EIdent("Bool"):
+				Std.isOfType(expr1, Bool);
+			case EIdent("String"):
+				Std.isOfType(expr1, String);
+			case EIdent("Dynamic"):
+				Std.isOfType(expr1, Dynamic);
 			default:
 				var expr2:Dynamic = expr(e2);
 				if(expr2 != null) {
 					if(expr1 is CustomClass && expr2 is CustomClassHandler) {
+						// TODO: check for sub-classes
 						var objName = cast(expr1, CustomClass).className;
 						var clsName = cast(expr2, CustomClassHandler).name;
 						objName == clsName;

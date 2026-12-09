@@ -218,35 +218,28 @@ class TestHScript extends TestCase {
 	}
 
 	function testIsOperator():Void {
-		var vars = {
-			String: String,
-			Bool: Bool,
-			Int: Int,
-			Float: Float,
-			Dynamic: Dynamic
-		}
-		assertScript("10 is Int", true, vars);
-		assertScript("10.0 is Int", true, vars);
-		assertScript("10.1 is Int", false, vars);
-		assertScript("10 is Float", true, vars);
-		assertScript("10.0 is Float", true, vars);
-		assertScript("10.1 is Float", true, vars);
-		assertScript("10 is String", false, vars);
-		assertScript('"hscript" is String', true, vars);
-		assertScript('"" is String', true, vars);
-		assertScript('true is Bool', true, vars);
-		assertScript('false is Bool', true, vars);
-		assertScript('0 is Bool', false, vars);
-		assertScript('1 is Bool', false, vars);
-		assertScript('1 is Bool', false, vars);
-		assertScript("10 is Dynamic", true, vars);
-		assertScript("10.1 is Dynamic", true, vars);
-		assertScript('"hscript" is Dynamic', true, vars);
-		assertScript('null is Int', false, vars);
-		assertScript('null is Float', false, vars);
-		assertScript('null is String', false, vars);
-		assertScript('null is Bool', false, vars);
-		assertScript('null is Dynamic', false, vars);
+		assertScript("10 is Int", true);
+		assertScript("10.0 is Int", true);
+		assertScript("10.1 is Int", false);
+		assertScript("10 is Float", true);
+		assertScript("10.0 is Float", true);
+		assertScript("10.1 is Float", true);
+		assertScript("10 is String", false);
+		assertScript('"hscript" is String', true);
+		assertScript('"" is String', true);
+		assertScript('true is Bool', true);
+		assertScript('false is Bool', true);
+		assertScript('0 is Bool', false);
+		assertScript('1 is Bool', false);
+		assertScript('1 is Bool', false);
+		assertScript("10 is Dynamic", true);
+		assertScript("10.1 is Dynamic", true);
+		assertScript('"hscript" is Dynamic', true);
+		assertScript('null is Int', false);
+		assertScript('null is Float', false);
+		assertScript('null is String', false);
+		assertScript('null is Bool', false);
+		assertScript('null is Dynamic', false);
 	}
 
 	function testMap():Void {

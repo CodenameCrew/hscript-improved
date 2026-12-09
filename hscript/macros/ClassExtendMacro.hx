@@ -13,7 +13,7 @@ import haxe.macro.*;
 
 using StringTools;
 
-// TODO: remake this to change local classes instead of making new ones reducing compiler overhead and improving compiling times
+// TODO: remake this to change local classes instead of making new ones reducing compiler overhead and improving compilation times
 /**
  * `ClassExtendMacro` is responsibe of creating additional classes to make them extendable
  * for custom classes.
@@ -23,7 +23,7 @@ class ClassExtendMacro {
 	public static inline final CLASS_SUFFIX = "_HSX";
 	public static inline final FINISHED_META:String = ":customClassBuilt"; // TODO: metadata check instead of hard check
 
-	public static var unallowedMetas:Array<String> = [":bitmap", ":noCustomClass", ":generic"];
+	public static var unallowedMetas:Map<String, Bool> = [":bitmap" => true, ":noCustomClass" => true, ":generic" => true];
 
 	public static var modifiedClasses:Array<String> = [];
 
@@ -49,9 +49,12 @@ class ClassExtendMacro {
 		if (!cl.name.endsWith("_Impl_") && !cl.name.endsWith(CLASS_SUFFIX) && !cl.name.endsWith("_HSC")) {
 			var metas = cl.meta.get();
 
-			for(m in metas)
-				if (unallowedMetas.contains(m.name))
-					return fields;
+			if(metas != null && metas.length > 0) {
+				for(m in metas)
+					if (unallowedMetas.exists(m.name))
+						return fields;
+			}
+			
 
 			if(cl.params.length > 0)
 				return fields;
@@ -238,9 +241,12 @@ class ClassExtendMacro {
 				if(f.name == "hget" || f.name == "hset") continue; // sorry, no overwriting the hget and hset in custom classes, yet
 				if(definedFields.contains(f.name)) continue; // no duplicate fields
 
-				for(m in f.meta)
-					if (unallowedMetas.contains(m.name))
-						continue;
+				if(f.meta != null && f.meta.length > 0) {
+					for(m in f.meta)
+						if (unallowedMetas.exists(m.name))
+							continue;
+				}
+				
 
 				switch(f.kind) {
 					case FFun(fun):

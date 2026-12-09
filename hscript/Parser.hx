@@ -2391,7 +2391,11 @@ class Parser {
 						if( !idents[char] ) {
 							this.char = char;
 							//if(id == "is") return TOp("is");
-							return TId(buf.toString());
+							final id = buf.toString();
+							if(id == 'null') return TConst(CNull);
+							if(id == 'true') return TConst(CBool(true));
+							if(id == 'false') return TConst(CBool(false));
+							return TId(id);
 						}
 						buf.addChar(char);
 					}
@@ -2568,6 +2572,8 @@ class Parser {
 		case CInt(v): Std.string(v);
 		case CFloat(f): Std.string(f);
 		case CString(s, _): s; // TODO : escape + quote
+		case CBool(b): Std.string(b);
+		case CNull: 'null';
 		}
 	}
 

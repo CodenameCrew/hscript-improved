@@ -118,6 +118,11 @@ class Bytes {
 		case CString(s):
 			bout.addByte(3);
 			doEncodeString(s);
+		case CBool(b):
+			bout.addByte(4);
+			doEncodeBoolean(b);
+		case CNull:
+			bout.addByte(5);
 		}
 	}
 
@@ -138,6 +143,10 @@ class Bytes {
 			CFloat( Std.parseFloat(doDecodeString()) );
 		case 3:
 			CString( doDecodeString() );
+		case 4:
+			CBool( doDecodeBoolean() );
+		case 5:
+			CNull;
 		default:
 			throw "Invalid code "+bin.get(pin-1);
 		}

@@ -139,6 +139,7 @@ class Macro {
 					case CInt(v): CInt(Std.string(v));
 					case CFloat(f): CFloat(Std.string(f));
 					case CString(s): CString(s);
+					default: null;
 				});
 			case EIdent(v):
 				EConst(CIdent(v));

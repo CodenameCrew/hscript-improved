@@ -223,11 +223,11 @@ class Interp {
 
 		usingHandler = new UsingHandler();
 		
-		// use those as constants rather than custom variables
-		// it will reduce the lookup overhead if passed directly
-		variables.set("null", null);
-		variables.set("true", true);
-		variables.set("false", false);
+		// using those as constants rather than custom variables
+		// reduces the lookup overhead if passed directly
+		// variables.set("null", null);
+		// variables.set("true", true);
+		// variables.set("false", false);
 		variables.set("trace", Reflect.makeVarArgs(function(el) {
 			var inf = posInfos();
 			var v = el.shift();
@@ -1211,6 +1211,8 @@ class Interp {
 					case CInt(v): v;
 					case CFloat(f): f;
 					case CString(s): s;
+					case CBool(b): b;
+					case CNull: null;
 				}
 			case EIdent(id):
 				return resolve(id);

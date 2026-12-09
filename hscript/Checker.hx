@@ -879,6 +879,8 @@ class Checker {
 			case CInt(_): TInt;
 			case CFloat(_): TFloat;
 			case CString(_): types.t_string;
+			case CBool(_): TBool;
+			case CNull: TNull(TDynamic); // TODO
 			}
 		case EIdent(v):
 			var l = locals.get(v);

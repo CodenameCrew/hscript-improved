@@ -178,7 +178,20 @@ class Interp {
 		return Config.IMPORT_BLACKLIST;
 	}
 
-	private static inline function isBlocked(className:String):Bool {
+	/**
+	 * Script specific import blacklist
+	**/
+	@:unreflective 
+	public var localImportBlacklist:Array<String>;
+
+	private function isBlocked(className:String):Bool {
+		if(localImportBlacklist != null) {
+			for (localBlocked in localImportBlacklist) {
+				if (className == localBlocked || StringTools.startsWith(className, localBlocked + "."))
+					return true;
+			}
+		}
+		
 		return Config.isBlocked(className);
 	}
 

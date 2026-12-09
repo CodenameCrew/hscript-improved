@@ -16,7 +16,7 @@ class TestHScript extends TestCase {
 	 * @param allowTypes Allow types parsing on script (default: false)
 	 * @param pos `trace()` call information
 	 */
-	function assertScript(x:String, v:Dynamic, ?vars:Dynamic, allowTypes = false, allowRegex = false, ?pos:haxe.PosInfos) {
+	function assertScript(x:String, v:Dynamic, ?vars:Dynamic, allowTypes = false, allowRegex = false, ?excluded:Array<String>, ?pos:haxe.PosInfos) {
 		var p = new hscript.Parser();
 		p.allowTypes = allowTypes;
 		p.allowRegex = allowRegex;
@@ -25,12 +25,15 @@ class TestHScript extends TestCase {
 		var bytes = hscript.Bytes.encode(program, allowTypes);
 		program = hscript.Bytes.decode(bytes, allowTypes);
 		var interp = new hscript.Interp();
+		interp.warnHandler = disableWarn; // don't print any warning
 		// #if js
 		// if( optimize ) interp = new hscript.JsInterp();
 		// #end
 		if( vars != null )
 			for( v in Reflect.fields(vars) )
 				interp.variables.set(v,Reflect.field(vars,v));
+		if( excluded != null )
+			interp.localImportBlacklist = excluded;
 		var ret : Dynamic = interp.execute(program);
 		if(Reflect.isEnumValue(v) && Reflect.isEnumValue(ret)) {
 			if(!Type.enumEq(v, ret)) {
@@ -47,7 +50,7 @@ class TestHScript extends TestCase {
 	 * @param allowTypes Allow types parsing on script (default: true)
 	 * @param pos `trace()` call information
 	 */
-	function assertScriptRun(code:String, ?vars:Dynamic, ?allowTypes:Bool = true, ?pos:haxe.PosInfos) {
+	function assertScriptRun(code:String, ?vars:Dynamic, allowTypes:Bool = true, allowRegex = false, ?excluded:Array<String> , ?pos:haxe.PosInfos) {
 		var p = new hscript.Parser();
 		p.allowTypes = allowTypes;
 		p.allowMetadata = true;
@@ -55,12 +58,15 @@ class TestHScript extends TestCase {
 		var bytes = hscript.Bytes.encode(program, allowTypes);
 		program = hscript.Bytes.decode(bytes, allowTypes);
 		var interp = new hscript.Interp();
+		interp.warnHandler = disableWarn; // don't print any warning
 		// #if js
 		// if( optimize ) interp = new hscript.JsInterp();
 		// #end
 		if (vars != null)
 			for (v in Reflect.fields(vars))
 				interp.variables.set(v, Reflect.field(vars, v));
+		if (excluded != null)
+			interp.localImportBlacklist = excluded;
 		var success:Bool = false;
 		try {
 			interp.execute(program);
@@ -71,6 +77,8 @@ class TestHScript extends TestCase {
 		}
 		assertTrue(success, pos);
 	}
+
+	@:noCompletion static function disableWarn(_:hscript.Expr.Error):Void {}
 
 	function test():Void {
 		assertScript("0",0);
@@ -358,6 +366,15 @@ class TestHScript extends TestCase {
 		
 		assertScript('function a() { @:bypassAccessor { return 1; }} a(); var b = new BypassAccessor(); b.a = "c"; b.amt', 1, vars);
 		assertScript('while (true) { @:bypassAccessor { break; }} var b = new BypassAccessor(); b.a = "c"; b.amt', 1, vars);	
+	}
+
+	function testImportBlacklist() {
+		hscript.Config.IMPORT_BLACKLIST.push("sys");
+		hscript.Config.IMPORT_BLACKLIST.push("Sys");
+		assertScript("var FileClass = null; try { var FileClass = sys.io.File; } catch(e:Dynamic) {}; FileClass", null, null, true);
+		assertScript("try { import Sys; } catch(e:Dynamic) {var Sys = null;}; Sys?.getCwd()", null);
+		// local import blacklist
+		assertScript("var strMap = try new haxe.ds.IntMap<Dynamic>() catch(e:Dynamic) null; strMap?.get(0)", null, null, false, false, ["haxe.ds.IntMap"]);
 	}
 
 	static function main() {

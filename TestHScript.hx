@@ -153,6 +153,7 @@ class TestHScript extends TestCase {
 		assertScript("var t = 0; for( x in 1...10 ) t += x; t", 45);
 		assertScript("var t = 0; for( x in new IntIterator(1,10) ) t +=x; t", 45);
 		assertScript("var x = 1; try { var x = 66; throw 789; } catch( e : Dynamic ) e + x",790);
+		assertScript("var x = 1; try { var x = 66; throw 789; } catch( e ) e + x",790); // without explicit type
 		assertScript("var x = 1; var f = function(x) throw x; try f(55) catch( e : Dynamic ) e + x",56);
 		assertScript("var i=2; if( true ) --i; i",1);
 		assertScript("var i=0; if( i++ > 0 ) i=3; i",1);

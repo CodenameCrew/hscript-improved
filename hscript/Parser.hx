@@ -1271,12 +1271,13 @@ class Parser {
 			ensureToken(TId("catch"));
 			ensure(TPOpen);
 			var vname = getIdent();
-			ensure(TDoubleDot);
 			var t = null;
-			if( allowTypes )
-				t = parseType();
-			else
-				ensureToken(TId("Dynamic"));
+			if(maybe(TDoubleDot)) {
+				if( allowTypes )
+					t = parseType();
+				else
+					ensureToken(TId("Dynamic"));
+			}
 			ensure(TPClose);
 			var ec = parseExpr();
 			mk(ETry(e, vname, t, ec), p1, pmax(ec));

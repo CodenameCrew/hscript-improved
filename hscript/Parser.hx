@@ -240,10 +240,11 @@ class Parser {
 		return false;
 	}
 
-	function getIdent():String {
+	function getIdent(n:Bool = false):String {
 		var tk = token();
 		switch( tk ) {
 			case TId(id): return id;
+			case TConst(CNull) if(n): return "null";
 			default:
 				unexpected(tk);
 				return null;
@@ -875,7 +876,7 @@ class Parser {
 				if( id == "final" )
 					unexpected(tk);
 
-				var getId = getIdent();
+				var getId = getIdent(true);
 				switch (getId) {
 					case 'default': get = ADefault;
 					case 'get': get = AGet;
@@ -885,7 +886,7 @@ class Parser {
 					default: error(ECustom("Custom property accessor is not supported"), p1, tokenMax);
 				}
 				ensure(TComma);
-				var setId = getIdent();
+				var setId = getIdent(true);
 				switch (setId) {
 					case 'default': set = ADefault;
 					case 'set': set = ASet;

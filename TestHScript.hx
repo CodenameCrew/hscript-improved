@@ -35,6 +35,7 @@ class TestHScript extends TestCase {
 		if( excluded != null )
 			interp.localImportBlacklist = excluded;
 		var ret : Dynamic = interp.execute(program);
+		interp.dispose();
 		if(Reflect.isEnumValue(v) && Reflect.isEnumValue(ret)) {
 			if(!Type.enumEq(v, ret)) {
 				assertEquals(Std.string(v), Std.string(ret), pos);
@@ -75,6 +76,7 @@ class TestHScript extends TestCase {
 		catch(e:hscript.Expr.Error) {
 			trace('Error: ${Printer.errorToString(e)}');
 		}
+		interp.dispose();
 		assertTrue(success, pos);
 	}
 
@@ -326,10 +328,12 @@ class TestHScript extends TestCase {
 	}
 
 	function testClass() {
+		final classes = {"TestClass": TestClass};
 		assertScript("class M {public var a:Int; function new(a:Int){this.a = a;}} var m = new M(10); m.a", 10, null, true);
 		assertScript("class M {public static var N:Int = 10; public static function S(n:Int){return N += n;}} M.S(10)", 20, null, true);
 		assertScript("class M {public var a:Int; function new(a:Int){this.a = a;}} class MA extends M {function new() {super(20);}} var ma = new MA(); ma.a", 20, null, true);
-		assertScript("class M extends TestClass {function new() {super(16, 16);} override function getSum() {return super.getSum() * 2;}} var m = new M(); m.getSum()", 64, {"TestClass": TestClass}, true);
+		assertScript("class M extends TestClass {function new() {super(16, 16);} override function getSum() {return super.getSum() * 2;}} var m = new M(); m.getSum()", 64, classes, true);
+		//assertScript("class T extends TestClass {function new() {super(32, 32);} override function getSum() {return getCustomSum(() -> {return 64;});} } var t = new T(); t.getSum()", 64, classes, true);
 	}
 
 	function testProperty() {
@@ -414,6 +418,10 @@ class TestClass {
 
 	public function getSum() {
 		return a + b;
+	}
+
+	public function getCustomSum(func:Void->Int):Int{
+		return func();
 	}
 }
 

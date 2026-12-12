@@ -157,7 +157,7 @@ class Interp {
 	var returnValue:Dynamic;
 	var stopFlag:StopFlag = S_NONE;
 	var localsPool:Array<Map<String, DeclaredVar>> = [];
-	var __bodyHasFnCache:Map<Expr, Bool> = [];
+	//var __bodyHasFnCache:Map<Expr, Bool> = [];
 
 	var isBypassAccessor:Bool = false;
 	var setAlias:Null<String> = null; // Custom Class import alias
@@ -235,6 +235,17 @@ class Interp {
 				inf.customParams = el;
 			haxe.Log.trace(Std.string(v), inf);
 		}));
+	}
+
+	/** Releases resources and clear memory **/
+	public function dispose() {
+		locals.clear();
+		declared.resize(0);
+		variables.clear();
+		customClasses.clear();
+		usingHandler.clear();
+		invalidateCache();
+		scriptObject = null;
 	}
 
 	public function posInfos():PosInfos {
@@ -1884,7 +1895,8 @@ class Interp {
 		return true;
 	}
 
-	function bodyHasFunctionLiteral(e:Expr):Bool {
+	inline function bodyHasFunctionLiteral(e:Expr):Bool {
+		/*
 		var cached = __bodyHasFnCache.get(e);
 		if (cached != null) return cached;
 		var found = true;
@@ -1894,9 +1906,10 @@ class Interp {
 			found = true;
 		}
 		__bodyHasFnCache.set(e, found);
-		return found;
+		*/
+		return variableCache.exprHasFunctionLiteral(e);
 	}
-
+	/*
 	static function walkHasFunctionLiteral(e:Expr):Bool {
 		return switch (Tools.expr(e)) {
 			case EFunction(_, _, _, _, _, _, _, _, _, _): true;
@@ -1941,7 +1954,7 @@ class Interp {
 			case EClass(_, _, _, _, _, _): false; // class fields execute in a separate CustomClass interp
 		}
 	}
-
+	*/
 	inline function isMap(o:Dynamic):Bool {
 		return (o is IMap);
 	}

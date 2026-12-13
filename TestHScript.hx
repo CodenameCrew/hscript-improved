@@ -333,7 +333,7 @@ class TestHScript extends TestCase {
 		assertScript("class M {public static var N:Int = 10; public static function S(n:Int){return N += n;}} M.S(10)", 20, null, true);
 		assertScript("class M {public var a:Int; function new(a:Int){this.a = a;}} class MA extends M {function new() {super(20);}} var ma = new MA(); ma.a", 20, null, true);
 		assertScript("class M extends TestClass {function new() {super(16, 16);} override function getSum() {return super.getSum() * 2;}} var m = new M(); m.getSum()", 64, classes, true);
-		//assertScript("class T extends TestClass {function new() {super(32, 32);} override function getSum() {return getCustomSum(() -> {return 64;});} } var t = new T(); t.getSum()", 64, classes, true);
+		assertScript("class T extends TestClass {function new() {super(32, 32);} override function getSum() {return getCustomSum(() -> {return 64;});} } var t = new T(); t.getSum()", 64, classes, true);
 	}
 
 	function testProperty() {
@@ -381,6 +381,14 @@ class TestHScript extends TestCase {
 		assertScript("try { import Sys; } catch(e:Dynamic) {var Sys = null;}; Sys?.getCwd()", null);
 		// local import blacklist
 		assertScript("var strMap = try new haxe.ds.IntMap<Dynamic>() catch(e:Dynamic) null; strMap?.get(0)", null, null, false, false, ["haxe.ds.IntMap"]);
+	}
+
+	function testLambda() {
+		assertScript("var f = (a, b) -> return a + b; f(16, 16)", 32);
+		assertScript("var f = (a, b) -> {return a * b;}; f(16, 2)", 32);
+		assertScript("var obj = {f1: () -> {return 32;}, f2: () -> {return 2;}}; obj.f1() * obj.f2()", 64);
+		assertScript("TestLambdaClass.makeNumber(() -> {return 128;})", 128, {"TestLambdaClass": TestLambdaClass});
+		assertScript("TestLambdaClass.makeSum((a, b) -> {return a + (b*2);}, 8, 16)", 40, {"TestLambdaClass": TestLambdaClass});
 	}
 
 	static function main() {
@@ -433,4 +441,14 @@ class TestBypassAccessor {
 		return a = v;
 	}
 	function new() {}
+}
+
+class TestLambdaClass {
+	public static function makeNumber(f:Void->Int):Int {
+		return f();
+	}
+
+	public static function makeSum(f:Int->Int->Int, a:Int, b:Int):Int {
+		return f(a, b);
+	}
 }

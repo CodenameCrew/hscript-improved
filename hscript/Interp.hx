@@ -47,11 +47,10 @@ import haxe.Constraints.IMap;
 using StringTools;
 using hscript.utils.FieldsUtil;
 
-private enum abstract StopFlag(Int) {
-	var S_NONE;
-	var S_BREAK;
-	var S_CONTINUE;
-	var S_RETURN;
+private enum Stop {
+	SBreak;
+	SContinue;
+	SReturn;
 }
 
 enum abstract ScriptObjectType(UInt8) {
@@ -155,7 +154,6 @@ class Interp {
 	var inTry:Bool;
 	var declared:Array<RedeclaredVar>;
 	var returnValue:Dynamic;
-	var stopFlag:StopFlag = S_NONE;
 	var localsPool:Array<Map<String, DeclaredVar>> = [];
 	//var __bodyHasFnCache:Map<Expr, Bool> = [];
 
@@ -619,16 +617,25 @@ class Interp {
 		depth = 0;
 		(locals ??= new Map()).clear();
 		(declared ??= []).resize(0);
-		stopFlag = S_NONE;
 		return exprReturn(expr);
 	}
 
 	public var printCallStack:Bool = false;
 
 	function exprReturn(e):Dynamic {
-		var v:Dynamic = null;
 		try {
-			v = expr(e);
+			return expr(e);
+		} catch (e:Stop) {
+			switch (e) {
+				case SBreak:
+					throw "Invalid break";
+				case SContinue:
+					throw "Invalid continue";
+				case SReturn:
+					var v = returnValue;
+					returnValue = null;
+					return v;
+			}
 		} catch (e:Error) {
 			if (errorHandler != null) {
 				errorHandler(e);
@@ -648,21 +655,6 @@ class Interp {
 				throw e;
 			}
 			return null;
-		}
-		switch (stopFlag) {
-			case S_NONE:
-				return v;
-			case S_RETURN:
-				stopFlag = S_NONE;
-				var rv = returnValue;
-				returnValue = null;
-				return rv;
-			case S_BREAK:
-				stopFlag = S_NONE;
-				throw "Invalid break";
-			case S_CONTINUE:
-				stopFlag = S_NONE;
-				throw "Invalid continue";
 		}
 		return null;
 	}
@@ -1266,11 +1258,8 @@ class Interp {
 			case EBlock(exprs):
 				var old:Int = declared.length;
 				var v:Null<Dynamic> = null;
-				for (e in exprs) {
+				for (e in exprs)
 					v = expr(e);
-					if (stopFlag != S_NONE)
-						break;
-				}
 				restore(old);
 				return v;
 			case EField(e, f, s):
@@ -1378,17 +1367,12 @@ class Interp {
 				forLoop(v, it, e, ithv);
 				return null;
 			case EBreak:
-				stopFlag = S_BREAK;
-				return null;
+				throw SBreak;
 			case EContinue:
-				stopFlag = S_CONTINUE;
-				return null;
+				throw SContinue;
 			case EReturn(e):
-				if (e != null && Tools.expr(e).match(EReturn(_)))
-					return expr(e);
 				returnValue = e == null ? null : expr(e);
-				stopFlag = S_RETURN;
-				return null;
+				throw SReturn;
 			case EFunction(params, fexpr, name, _, isPublic, isStatic, isOverride, isPrivate, isFinal, isInline):
 				var capturedLocals:Map<String, DeclaredVar> = [];
 				var hasCaptured:Bool = false;
@@ -1459,15 +1443,12 @@ class Interp {
 					}
 					var r:Null<Dynamic> = null;
 					var oldDecl:Int = declared.length;
-					var savedStop = me.stopFlag;
-					me.stopFlag = S_NONE;
 					if (inTry)
 						try {
 							r = me.exprReturn(fexpr);
 						} catch (e:Dynamic) {
 							me.locals = old;
 							me.depth = depth;
-							me.stopFlag = savedStop;
 							if (pvs != null) paramPool.push(pvs);
 							newLocals.clear();
 							me.localsPool.push(newLocals);
@@ -1485,7 +1466,6 @@ class Interp {
 					me.localsPool.push(newLocals);
 					me.locals = old;
 					me.depth = depth;
-					me.stopFlag = savedStop;
 					return r;
 				};
 				var f = Reflect.makeVarArgs(f);
@@ -1615,9 +1595,10 @@ class Interp {
 					var v:Dynamic = expr(e);
 					restore(old);
 					inTry = oldTry;
-					if (stopFlag == S_NONE)
-						return v;
-					return null;
+					return v;
+				} catch (err:Stop) {
+					inTry = oldTry;
+					throw err;
 				} catch (err:Dynamic) {
 					// restore vars
 					restore(old);
@@ -1627,9 +1608,7 @@ class Interp {
 					locals.set(n, {r: err, depth: depth});
 					var v:Dynamic = expr(ecatch);
 					restore(old);
-					if (stopFlag == S_NONE)
-						return v;
-					return null;
+					return v;
 				}
 			case EObject(fl):
 				var o = {};
@@ -1877,20 +1856,18 @@ class Interp {
 		restore(old);
 	}
 
-	/** Evaluates a loop body, handling continue/break/return flags without exception unwinding. **/
+	/** Evaluates a loop body, handling SContinue/SBreak/SReturn without allocating a closure per iteration. **/
 	function loopBody(e:Expr):Bool {
-		expr(e);
-		switch (stopFlag) {
-			case S_NONE:
-				return true;
-			case S_CONTINUE:
-				stopFlag = S_NONE;
-				return true;
-			case S_BREAK:
-				stopFlag = S_NONE;
-				return false;
-			case S_RETURN:
-				return false;
+		try {
+			expr(e);
+		} catch (err:Stop) {
+			switch (err) {
+				case SContinue:
+				case SBreak:
+					return false;
+				case SReturn:
+					throw err;
+			}
 		}
 		return true;
 	}

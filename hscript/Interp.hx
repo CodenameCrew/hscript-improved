@@ -66,7 +66,8 @@ enum abstract ScriptObjectType(UInt8) {
 @:structInit
 class DeclaredVar {
 	public var r:Dynamic;
-	public var depth:Int;
+	/** whether the var was declared in the script's root scope. **/
+	public var root:Bool;
 }
 
 @:structInit
@@ -317,7 +318,7 @@ class Interp {
 					return prop.set(v, isBypassAccessor);
 				} else {
 					l.r = v;
-					if (l.depth == 0)
+					if (l.root)
 						setVar(id, v);
 				}
 			case EField(e, f, s):
@@ -357,7 +358,7 @@ class Interp {
 					return prop.set(v, isBypassAccessor);
 				}
 				l.r = v;
-				if (l.depth == 0)
+				if (l.root)
 					setVar(id, v);
 			case EField(e, f, s):
 				var obj = expr(e);
@@ -537,7 +538,7 @@ class Interp {
 							prop.set(v, isBypassAccessor);
 						else{
 							l.r = v;
-							if(l.depth==0) setVar(id, v);
+							if(l.root) setVar(id, v);
 						}
 					} else {
 						if (prop != null)
@@ -545,7 +546,7 @@ class Interp {
 						else {
 							final val = v + delta;
 							l.r = val;
-							if (l.depth==0)setVar(id, val);
+							if (l.root)setVar(id, val);
 						}
 					}
 					return v;
@@ -1238,7 +1239,7 @@ class Interp {
 					r = v;
 				var declVar:DeclaredVar = {
 					r: r,
-					depth: depth
+					root: depth == 0
 				};
 				locals.set(n, declVar);
 				if (depth == 0) {
@@ -1380,7 +1381,7 @@ class Interp {
 				var capturedLocals:Map<String, DeclaredVar> = [];
 				var hasCaptured:Bool = false;
 				for (k => e in locals)
-					if (e != null && e.depth > 0) {
+					if (e != null && !e.root) {
 						capturedLocals.set(k, e);
 						hasCaptured = true;
 					}
@@ -1432,17 +1433,16 @@ class Interp {
 						pvs = paramPool.pop();
 						if (pvs == null) {
 							pvs = [];
-							for (p in params) pvs.push({r: null, depth: 0});
+							for (p in params) pvs.push({r: null, root: false});
 						}
 						for (i in 0...params.length) {
 							var pv = pvs[i];
 							pv.r = args[i];
-							pv.depth = depth; // call-time depth, matching the historical per-call object
 							me.locals.set(params[i].name, pv);
 						}
 					} else {
 						for (i in 0...params.length)
-							me.locals.set(params[i].name, {r: args[i], depth: depth});
+							me.locals.set(params[i].name, {r: args[i], root: false});
 					}
 					var r:Null<Dynamic> = null;
 					var oldDecl:Int = declared.length;
@@ -1485,7 +1485,7 @@ class Interp {
 					} else {
 						// function-in-function is a local function
 						declared.push({n: name, old: locals.get(name), depth: depth});
-						var ref:DeclaredVar = {r: f, depth: depth};
+						var ref:DeclaredVar = {r: f, root: false};
 						locals.set(name, ref);
 						capturedLocals.set(name, ref); // allow self-recursion
 					}
@@ -1608,7 +1608,7 @@ class Interp {
 					inTry = oldTry;
 					// declare 'v'
 					declared.push({n: n, old: locals.get(n), depth: depth});
-					locals.set(n, {r: err, depth: depth});
+					locals.set(n, {r: err, root: false});
 					var v:Dynamic = expr(ecatch);
 					restore(old);
 					return v;
@@ -1654,7 +1654,7 @@ class Interp {
 															old: locals.get(n),
 															depth: depth
 														});
-														locals.set(n, {r: valParams[i], depth: depth});
+														locals.set(n, {r: valParams[i], root: false});
 													default:
 												}
 											}
@@ -1827,12 +1827,12 @@ class Interp {
 		var _hasNext = it.hasNext;
 		var _next = it.next;
 		#end
-		var reuseVar = depth == 0 || !bodyHasFunctionLiteral(e);
+		var reuseVar = !bodyHasFunctionLiteral(e);
 		var kvDecl:DeclaredVar = null;
 		var varDecl:DeclaredVar = null;
 		if (reuseVar) {
-			if (isKeyValue) kvDecl = {r: null, depth: depth};
-			varDecl = {r: null, depth: depth};
+			if (isKeyValue) kvDecl = {r: null, root: false};
+			varDecl = {r: null, root: false};
 		}
 		while (#if hl it.hasNext() #else _hasNext() #end) {
 			var next:Dynamic = #if hl it.next() #else _next() #end ;
@@ -1843,15 +1843,15 @@ class Interp {
 					varDecl.r = next.value;
 					locals.set(n, varDecl);
 				} else {
-					locals.set(ithv, {r: next.key, depth: depth});
-					locals.set(n, {r: next.value, depth: depth});
+					locals.set(ithv, {r: next.key, root: false});
+					locals.set(n, {r: next.value, root: false});
 				}
 			} else {
 				if (reuseVar) {
 					varDecl.r = next;
 					locals.set(n, varDecl);
 				} else
-					locals.set(n, {r: next, depth: depth});
+					locals.set(n, {r: next, root: false});
 			}
 			if (!loopBody(e))
 				break;

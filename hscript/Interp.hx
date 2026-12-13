@@ -1386,7 +1386,14 @@ class Interp {
 			case EReturn(e):
 				if (e != null && Tools.expr(e).match(EReturn(_)))
 					return expr(e);
-				returnValue = e == null ? null : expr(e);
+				if (e == null) {
+					returnValue = null;
+				} else {
+					var rv = expr(e);
+					if (stopFlag != S_NONE)
+						return null;
+					returnValue = rv;
+				}
 				stopFlag = S_RETURN;
 				return null;
 			case EFunction(params, fexpr, name, _, isPublic, isStatic, isOverride, isPrivate, isFinal, isInline):

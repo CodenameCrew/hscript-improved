@@ -1342,7 +1342,7 @@ class Interp {
 					default: error(EInvalidOp(op.toString()));
 				}
 			case ECall(e, params):
-				var args:Array<Dynamic> = (params.length > 0) ? makeArgs(params) : _EMPTY_ARGS;
+				inline function __getArgs() return (params.length > 0) ? makeArgs(params) : _EMPTY_ARGS;
 
 				switch (Tools.expr(e)) {
 					case EField(e, f, s):
@@ -1351,9 +1351,12 @@ class Interp {
 							if(s) return null;
 							error(EInvalidAccess(f));
 						}
+						final args = __getArgs();
 						return fcall(obj, f, args);
 					default:
-						return call(null, expr(e), args);
+						final fn = expr(e);
+						final args = __getArgs();
+						return call(null, fn, args);
 				}
 			case EIf(econd, e1, e2):
 				return if (expr(econd) == true) expr(e1) else if (e2 == null) null else expr(e2);

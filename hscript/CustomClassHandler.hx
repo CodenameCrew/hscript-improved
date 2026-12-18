@@ -70,6 +70,14 @@ class CustomClassHandler implements IHScriptCustomConstructor implements IHScrip
 					isValid = true;
 					staticField = isStatic;
 					fieldName = n;
+				case EMeta(_, _, varExpr):
+					switch(Tools.expr(varExpr)) {
+						case EVar(n, _, _, _, isStatic):
+							isValid = true;
+							staticField = isStatic;
+							fieldName = n;
+						default:
+					}
 				default:
 			}
 

@@ -197,6 +197,7 @@ class TestHScript extends TestCase {
 		assertScript("var a = 1; switch( b ) { case 2: a = 100; default: a = 2; }; a", 100, { b : 2 });
 		assertScript("var a = 3; switch( b ) { case 2: if (a == 1) { a = 100; } else { a = 99; }; default: a = 2; }; a", 99, { b : 2 });
 		assertScript("var f = (x) -> 0x00; f(f = (x) -> 0x01)", 0x00);
+		assertScript("var f; for(i in 0...2) { f = () -> i; } f()", 1);	
 	}
 
 	function testNullFieldAccess():Void {

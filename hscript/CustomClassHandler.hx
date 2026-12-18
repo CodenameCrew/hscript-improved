@@ -70,6 +70,11 @@ class CustomClassHandler implements IHScriptCustomConstructor implements IHScrip
 					isValid = true;
 					staticField = isStatic;
 					fieldName = n;
+				case EMeta(n, _, varExpr):
+					e = varExpr;
+					isValid = true;
+					staticField = isStatic;
+					fieldName = n;
 				default:
 			}
 

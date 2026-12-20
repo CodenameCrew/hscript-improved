@@ -994,7 +994,7 @@ class Parser {
 						case TConst(c):
 							switch(c) {
 								case CString(s):
-									token();
+									ensure(TPClose);
 									ensure(TSemicolon);
 									push(TSemicolon);
 									mk(EImport(s), p1);

@@ -1104,23 +1104,24 @@ class Interp {
 			}
 			var enumName = en.name;
 			var enumFields = en.fields;
-			// TODO: incremental implicit int value from previous value
-			// i.e.
-			/*
-			enum abstract Numeric(Int) {
-				var Zero; // implicit value: 0
-				var Ten = 10;
-				var Eleven; // implicit value: 11
-			}
-			*/
+
+			var implicitCounter = 0;
 			for (i => ef in enumFields) {
 				var fieldName = ef.name;
-				var fieldValue:Dynamic = ef.value != null ? expr(ef.value) : switch(enumType) {
-					case 'Int': i;
-					case 'String': fieldName;
-					default: null;
+				var fieldValue:Dynamic;
+				if(ef.value != null) {
+					fieldValue = expr(ef.value);
+					// an explicit Int val increments the counter
+					if(enumType == 'Int' && (fieldValue is Int)) {
+						implicitCounter = (fieldValue:Int) + 1;
+					}
+				} else {
+					fieldValue = switch enumType {
+						case 'Int': implicitCounter++;
+						case 'String': fieldName;
+						default: null;
+					}
 				}
-				//var fieldValue:Dynamic = ef.value != null ? exprReturn(ef.value) : i;
 				UnsafeReflect.setField(enumObj, fieldName, fieldValue);
 			}
 			variables.set(enumName, enumObj);
@@ -1777,6 +1778,9 @@ class Interp {
 	}
 
 	inline function makeIterator(v:Dynamic, ?allowKeyValue = false):Iterator<Dynamic> {
+		// prevents a null obj reference.
+		if(v == null) error(EInvalidIterator(v));
+
 		#if (js || cpp)
 		if(v is Array) {
 			return allowKeyValue ? (v:Array<Dynamic>).keyValueIterator() : (v:Array<Dynamic>).iterator();

@@ -348,6 +348,8 @@ class TestHScript extends TestCase {
 	function testEnum() {
 		assertScript("enum E {INTEGER(i:Int); DECIMAL(f:Float); NULL;} var r = switch(E.INTEGER(10)) {case E.INTEGER(i): i; default: null;}; r", 10, null, true);
 		assertScript("enum abstract HttpStatus(Int) { var NOTFOUND = 404; var OK = 200; } var s = HttpStatus.OK; s", 200, null, true);
+		// for implicit int vals
+		assertScript("enum abstract Numeric(Int) { var ZERO = 0; var TEN = 10; var ELEVEN; } Numeric.ELEVEN", 11);
 	}
 
 	function testCast() {

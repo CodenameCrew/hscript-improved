@@ -72,7 +72,7 @@ class CustomClassHandler implements IHScriptCustomConstructor implements IHScrip
 					fieldName = n;
 				case EMeta(_, _, varExpr):
 					switch(Tools.expr(varExpr)) {
-						case EVar(n, _, _, _, isStatic):
+						case EVar(n, _, _, _, isStatic) | EFunction(_, _, n, _, _, isStatic):
 							isValid = true;
 							staticField = isStatic;
 							fieldName = n;

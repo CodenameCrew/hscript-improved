@@ -1,3 +1,4 @@
+import haxe.xml.Access;
 import haxe.ds.EnumValueMap;
 import haxe.ds.Option;
 import hscript.Macro;
@@ -337,6 +338,13 @@ class TestHScript extends TestCase {
 		assertScript("class M {public var a:Int; function new(a:Int){this.a = a;}} class MA extends M {function new() {super(20);}} var ma = new MA(); ma.a", 20, null, true);
 		assertScript("class M extends TestClass {function new() {super(16, 16);} override function getSum() {return super.getSum() * 2;}} var m = new M(); m.getSum()", 64, classes, true);
 		assertScript("class T extends TestClass {function new() {super(32, 32);} override function getSum() {return getCustomSum(() -> {return 64;});} } var t = new T(); t.getSum()", 64, classes, true);
+		// custom class for static extension
+		assertScript("class TestUtil { public static function addOne(_var:Int):Int { return _var+1; } } using TestUtil; var test:Int = 10; test.addOne()", 11, null, true);
+		assertScript("class AccessUtil { public static function getAtt(xml, name) { return TestCoolUtil.getAtt(xml, name);} } using AccessUtil; (Xml.parse('<node att=\"val\"/>').firstElement()).getAtt('hi')",
+			null, {
+				"Xml": Xml,
+				"TestCoolUtil": TestCoolUtil
+			}, true);
 	}
 
 	function testProperty() {
@@ -455,5 +463,16 @@ class TestLambdaClass {
 
 	public static function makeSum(f:Int->Int->Int, a:Int, b:Int):Int {
 		return f(a, b);
+	}
+}
+
+class TestCoolUtil {
+	public static function getAtt(xml:Access, name:String) {
+		var xml:Xml = xml.x;
+		if (xml.nodeType != Element) {
+			throw 'Bad node type, expected Element but found ${xml.nodeType}';
+		}
+		@:privateAccess
+		return xml.attributeMap.exists(name) ? xml.attributeMap.get(name) : null;
 	}
 }

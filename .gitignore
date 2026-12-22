@@ -2,3 +2,7 @@
 /release.zip
 dump/*
 tests/bin/*
+.haxelib/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json

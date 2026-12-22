@@ -1,2 +1,10 @@
 bin/build-each.hxml
 -cpp bin/cpp
+
+-D HXCPP_CHECK_POINTER 
+-D HXCPP_STACK_LINE
+# CNE specific setting
+-D HXCPP_GC_BLOCK_16K
+-D HXCPP_GC_NURSERY
+
+-D HXCPP_OPTIMIZE_LINK

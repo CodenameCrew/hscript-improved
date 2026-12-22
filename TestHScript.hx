@@ -227,8 +227,8 @@ class TestHScript extends TestCase {
 		assertScript("ptnull?.x ?? 12", 12, vars);
 		assertScript("pt?.x ?? 12", 10, vars);
 		assertScript("pt.y ?? 12", 12, vars);
-		assertScript("var i = 10; var counter = 0; function meow() {counter += 1; return 10; } i ??= meow(); counter", 0);
-		assertScript("var counter = 0; function meow() {counter++;} meow(); counter", 1);
+		assertScript("var i = 10; var counter = 0; function meow() { counter += 1; return 10; }\n i ??= meow(); counter", 0);
+		assertScript("var counter = 0; function meow() { counter++; }\n meow(); counter", 1);
 	}
 
 	function testIsOperator():Void {

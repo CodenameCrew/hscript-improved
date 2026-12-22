@@ -294,6 +294,15 @@ class Interp {
 		return allowStaticVariables && staticVariables.exists(name) || allowPublicVariables && publicVariables.exists(name) || variables.exists(name);
 	}
 
+	var rootLocals:Map<String, DeclaredVar>;
+	function syncRootLocal(id:String, val:Dynamic):Void {
+		if(rootLocals == null) return;
+		final l = rootLocals.get(id);
+		if(l != null && l.depth == 0 && !(l.r is Property)) {
+			l.r = val;
+		}
+	}
+
 	public function setVar(name:String, v:Dynamic):Void {
 		if (allowStaticVariables && staticVariables.exists(name))
 			staticVariables.set(name, v);
@@ -309,6 +318,7 @@ class Interp {
 			case EIdent(id):
 				var l = locals.get(id);
 				if (l == null) {
+					syncRootLocal(id, v);
 					var r = cachedAssignValue(id, v);
 					if (r != _ASSIGN_FALLBACK) return r;
 					return assignIdentSlow(id, v, false);
@@ -346,6 +356,7 @@ class Interp {
 				var l = locals.get(id);
 				if (l == null) {
 					v = applyAssignOp(op, expr(e1), expr(e2));
+					syncRootLocal(id, v);
 					var r = cachedAssignValue(id, v);
 					if (r != _ASSIGN_FALLBACK) return r;
 					return assignIdentSlow(id, v, true);
@@ -557,22 +568,18 @@ class Interp {
 						v = prop.get(isBypassAccessor);
 					}
 
-					if (prefix) {
-						v += delta;
-						if (prop != null)
-							prop.set(v, isBypassAccessor);
-						else if (!cachedSet(id, v)) {
-							variableCache.removeCache(id);
-							setVar(id, v);
-						}
+					// can't we just type this as an int?
+					var next:Dynamic = v + delta;
+					if(prop != null) {
+						prop.set(next, isBypassAccessor);
 					} else {
-						if (prop != null)
-							prop.set(v + delta, isBypassAccessor);
-						else if (!cachedSet(id, v + delta)) {
+						syncRootLocal(id, next);
+						if(!cachedSet(id, next)) {
 							variableCache.removeCache(id);
-							setVar(id, v + delta);
+							setVar(id, next);
 						}
 					}
+					if(prefix) v = next;
 					return v;
 				}
 			case EField(e, f, s):
@@ -616,6 +623,7 @@ class Interp {
 	public function execute(expr:Expr):Dynamic {
 		depth = 0;
 		(locals ??= new Map()).clear();
+		rootLocals = locals;
 		(declared ??= []).resize(0);
 		return exprReturn(expr);
 	}

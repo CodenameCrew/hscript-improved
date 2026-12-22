@@ -351,17 +351,21 @@ class Interp {
 
 	function evalAssignOp(op:Binop, e1:Expr, e2:Expr):Dynamic {
 		var v;
-		switch (Tools.expr(e1)) {
+		var ncoal = op == OpNcoalAssign; // ??= should only evaluate the right side when the left is null
+		switch Tools.expr(e1) {
 			case EIdent(id):
 				var l = locals.get(id);
 				if (l == null) {
-					v = applyAssignOp(op, expr(e1), expr(e2));
+					var cur:Dynamic = expr(e1);
+					if(ncoal && cur != null) return cur;
+					v = applyAssignOp(op, cur, expr(e2));
 					syncRootLocal(id, v);
 					var r = cachedAssignValue(id, v);
 					if (r != _ASSIGN_FALLBACK) return r;
 					return assignIdentSlow(id, v, true);
 				}
 				var cur:Dynamic = (l.r is Property) ? (cast l.r:Property).get(isBypassAccessor) : l.r;
+				if(ncoal && cur != null) return cur;
 				v = applyAssignOp(op, cur, expr(e2));
 				if (l.r is Property) {
 					var prop:Property = cast l.r;
@@ -373,20 +377,19 @@ class Interp {
 			case EField(e, f, s):
 				var obj = expr(e);
 				if(s && obj == null) return null;
+				var cur:Dynamic = get(obj, f);
+				if(ncoal && cur != null) return cur;
 				v = applyAssignOp(op, get(obj, f), expr(e2));
 				v = set(obj, f, v);
 			case EArray(e, index):
 				var arr:Dynamic = expr(e);
 				var index:Dynamic = expr(index);
-				if (isMap(arr)) {
-					var map = getMap(arr);
-
-					v = applyAssignOp(op, map.get(index), expr(e2));
-					map.set(index, v);
-				} else {
-					v = applyAssignOp(op, arr[index], expr(e2));
-					arr[index] = v;
-				}
+				var map = isMap(arr) ? getMap(arr) : null;
+				var cur:Dynamic = map != null ? map.get(index) : arr[index];
+				if(ncoal && cur != null) return cur;
+				v = applyAssignOp(op, cur, expr(e2));
+				if(map != null) map.set(index,v);
+				else arr[index] = v;
 			default:
 				return error(EInvalidOp(op.toString()));
 		}

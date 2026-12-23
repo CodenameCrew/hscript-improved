@@ -197,6 +197,7 @@ class TestHScript extends TestCase {
 		assertScript("var a = 1; switch( b ) { case 2: a = 100; default: a = 2; }; a", 100, { b : 2 });
 		assertScript("var a = 3; switch( b ) { case 2: if (a == 1) { a = 100; } else { a = 99; }; default: a = 2; }; a", 99, { b : 2 });
 		assertScript("var f = (x) -> 0x00; f(f = (x) -> 0x01)", 0x00);
+		assertScript("var counter = 0; function meow() { counter++; } meow(); counter", 1);
 	}
 
 	function testNullFieldAccess():Void {
@@ -227,8 +228,18 @@ class TestHScript extends TestCase {
 		assertScript("ptnull?.x ?? 12", 12, vars);
 		assertScript("pt?.x ?? 12", 10, vars);
 		assertScript("pt.y ?? 12", 12, vars);
-		assertScript("var i = 10; var counter = 0; function meow() { counter += 1; return 10; }\n i ??= meow(); counter", 0);
-		assertScript("var counter = 0; function meow() { counter++; }\n meow(); counter", 1);
+		// we forgot about trigraphs guys ("??=" becomes "#")
+
+		// It only happens on linux systems (not sure if happens on macOS as well). 
+		// Fortunately it doesn't affect runtime texts (via `sys.io.File.getContent()`) and 
+		// concatenated strings (workaround made for parsing the operator correctly)
+
+		// thanks for looking in the code cne fans!! :3 - Jamextreme140
+		#if (linux || mac)
+		assertScript("var i = 10; var counter = 0; function meow() { counter += 1; return 10; } i ??" + "= meow(); counter", 0);
+		#else
+		assertScript("var i = 10; var counter = 0; function meow() { counter += 1; return 10; } i ??= meow(); counter", 0);
+		#end
 	}
 
 	function testIsOperator():Void {

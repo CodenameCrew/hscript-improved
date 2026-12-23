@@ -56,8 +56,8 @@ jobs:
     #     haxe bin/build-js.hxml -D hscriptPos && node bin/Test.js
     - name: Test C++ (linux)
       run: |
-        haxe bin/build-cpp.hxml                 && ./bin/cpp/TestHScript
-        haxe bin/build-cpp.hxml -D hscriptPos   && ./bin/cpp/TestHScript
+        haxe bin/build-cpp.hxml -D linux                 && ./bin/cpp/TestHScript
+        haxe bin/build-cpp.hxml -D linux -D hscriptPos   && ./bin/cpp/TestHScript
     # - name: Build hashlink from source
     #   run: |
     #     git clone https://github.com/HaxeFoundation/hashlink.git

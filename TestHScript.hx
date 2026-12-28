@@ -6,6 +6,7 @@ import hscript.Async;
 import hscript.Printer;
 import hscript.Checker;
 import haxe.unit.*;
+import haxe.Json;
 
 // TODO: tests regex
 class TestHScript extends TestCase {
@@ -408,6 +409,7 @@ class TestHScript extends TestCase {
 	}
 
 	function testClassPathAccess() {
+		assertScript("haxe.Json.stringify({name: 'hscript'})", '{"name":"hscript"}');
 		assertScript('hscript.utils.UsingHandler.defaultExtension.exists("StringTools")', true);
 		assertScript('hscript.Const.CNull', hscript.Expr.Const.CNull);
 		assertScript('TestClass.DEFAULT_NUM', 0xFF);

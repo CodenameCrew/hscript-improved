@@ -97,7 +97,7 @@ class VariableCache {
 
 	public function getFieldPathInfo(e:Expr, f:String, node:Expr):PathInfo {
 		#if hscriptPos
-		var info:PathInfo = paths.get(e);
+		var info:PathInfo = paths.get(node);
 		if(info != null) return info;
 		final path = getExprPath(e);
 		if (path == null) return null;

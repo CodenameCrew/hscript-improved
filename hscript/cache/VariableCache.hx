@@ -70,7 +70,7 @@ class VariableCache {
 		return types.exists(id);
 	}
 
-	public function getType(id:String):Dynamic {
+	public inline function getType(id:String):Dynamic {
 		return switch(types[id]) {
 			case Left(cls): cls;
 			case Right(en): en;

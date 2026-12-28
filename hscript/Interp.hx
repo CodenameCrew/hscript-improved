@@ -864,7 +864,7 @@ class Interp {
 
 		//varLocationCache.set(id, VNotFound);
 		variableCache.setNotFound(id);
-		var cached:Any = variableCache.cacheType(id);
+		final cached = variableCache.cacheType(id);
 		if(cached != null) return cached;
 		/*
 		var cached = __typeResolveCache.get(id);

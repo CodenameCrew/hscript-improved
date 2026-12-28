@@ -407,6 +407,13 @@ class TestHScript extends TestCase {
 		assertScript("TestLambdaClass.makeSum((a, b) -> {return a + (b*2);}, 8, 16)", 40, {"TestLambdaClass": TestLambdaClass});
 	}
 
+	function testClassPathAccess() {
+		assertScript('hscript.utils.UsingHandler.defaultExtension.exists("StringTools")', true);
+		assertScript('hscript.Const.CNull', hscript.Expr.Const.CNull);
+		assertScript('TestClass.DEFAULT_NUM', 0xFF);
+		assertScript('TestEnum.ONE', TestEnum.ONE);
+	}
+
 	static function main() {
 		#if ((haxe_ver < 4) && php)
 		// uncaught exception: The each() function is deprecated. This message will be suppressed on further calls (errno: 8192)
@@ -433,6 +440,7 @@ class TestHScript extends TestCase {
 
 @:build(hscript.macros.ClassExtendMacro.build())
 class TestClass {
+	public static var DEFAULT_NUM:Int = 0xFF;
 	private var a:Int;
 	private var b:Int;
 	public function new(a:Int, b:Int) {
@@ -467,4 +475,10 @@ class TestLambdaClass {
 	public static function makeSum(f:Int->Int->Int, a:Int, b:Int):Int {
 		return f(a, b);
 	}
+}
+
+@:keep
+enum TestEnum {
+	ONE;
+	TWO;
 }

@@ -416,6 +416,21 @@ class TestHScript extends TestCase {
 		assertScript('TestEnum.ONE', TestEnum.ONE);
 	}
 
+	function testThrowDoesntLeakParam() {
+		assertScript('
+			function a(b) {
+				var b = 12;
+				throw "sure";
+			}
+
+			var b = 1;
+			try {
+				a(621);
+			} catch (e) {}
+			b;
+		', 1);
+	}
+
 	static function main() {
 		#if ((haxe_ver < 4) && php)
 		// uncaught exception: The each() function is deprecated. This message will be suppressed on further calls (errno: 8192)

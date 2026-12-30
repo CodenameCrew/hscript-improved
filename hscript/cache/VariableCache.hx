@@ -1,6 +1,5 @@
 package hscript.cache;
 
-import haxe.ds.Either;
 import hscript.Config.isBlocked as isBlacklisted;
 
 class VariableCache {
@@ -12,7 +11,7 @@ class VariableCache {
 	 * `__typeResolveCache`. Caches Type.resolveClass/resolveEnum results for VNotFound identifiers. 
 	 * Classes don't change at runtime, so this is safe to keep. 
 	**/
-	private final types:Map<String, Either<Class<Dynamic>, Enum<Dynamic>>>;
+	private final types:Map<String, Dynamic>;
 
 	/** `__fieldPathCache` **/
     private final paths:Map<Expr, PathInfo>;
@@ -55,12 +54,12 @@ class VariableCache {
 		if(hasCacheType(id)) return getType(id);
 		final cl = Tools.safeResolveClass(id);
 		if(cl != null) {
-			types.set(id, Left(cl));
+			types.set(id, cl);
 			return cl;
 		}
 		final en = Tools.safeResolveEnum(id);
 		if(en != null) {
-			types.set(id, Right(en));
+			types.set(id, en);
 			return en;
 		}
 		return null;
@@ -71,13 +70,10 @@ class VariableCache {
 	}
 
 	public inline function getType(id:String):Dynamic {
-		return switch(types[id]) {
-			case Left(cls): cls;
-			case Right(en): en;
-		}
+		return types.get(id);
 	}
 
-	public function removeType(id:String):Bool {
+	public inline function removeType(id:String):Bool {
 		return types.remove(id);
 	}
 
@@ -86,10 +82,8 @@ class VariableCache {
 			case EIdent(id):
 				return id;
 			case EField(e2, f, _):
-				var parent = getExprPath(e2);
-				if(parent != null)
-					return parent + "." + f;
-				return null;
+				final parent = getExprPath(e2);
+				return parent != null ? parent + "." + f : null;
 			default:
 				return null;
 		}

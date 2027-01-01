@@ -1,5 +1,7 @@
 name: CI Testing
 
+permissions:
+  contents: read
 on:
   push:
     branches:
@@ -17,12 +19,19 @@ on:
       - '!temp-fix'
       - '!archive/**'     # Archiving Purposes
       - '!docs/**'        # Documentation related work
-  pull_request: # Any PR must be verified before merge
+  pull_request: # Any PR must pass the tests before merging
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch: # Manual Test Run (just in case :3)
+
+concurrency:
+  group: hscript-tests-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/codename-dev') }}
 
 env:
   HAXE_VERSION: 4.3.7
 
-jobs:
+jobs: # TODO: Make tests for Windows, Linux and macOS
   build:
     runs-on: ubuntu-24.04
     steps:
